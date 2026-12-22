@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Trip spending</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Trip spending">
+<meta name="theme-color" content="#0b1f4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--navy:#0b1f4b;--panel:#17306a;--line:#2c4685;--ink:#fff;--soft:#bccaf0;--sun:#ffce3a;--pink:#ff9db5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main{flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 24px}
+section{max-width:480px;margin:0 auto}[hidden]{display:none!important}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:8px 0 22px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+<style>
+#home{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:20px}
+.top{align-self:stretch;display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}.top svg{width:44px;height:28px;flex:none}
+.facts{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:16px}
+.facts div+div{text-align:right}.facts b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}.facts span{color:var(--soft);font-size:15px}
+.ring{position:relative;width:min(100%,50vh,400px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:8}
+#arc{stroke:var(--sun);stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+#total{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(38px,13vw,58px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+</style>
+<section id="home"><div class="top"><svg viewBox="0 0 44 28" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="4"><path d="M5 22C16 22 14 6 25 6h14" stroke="#ffce3a"/><circle cx="5" cy="22" r="3" fill="#0b1f4b" stroke="#fff" stroke-width="2.5"/><circle cx="39" cy="6" r="3" fill="#0b1f4b" stroke="#fff" stroke-width="2.5"/></svg>Europe by train, 2027</div><div class="ring" id="ring" role="img"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" stroke="#23407f"/><circle id="arc" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100" style="opacity:0"/></svg><div id="total">…</div></div><div class="facts"><div><b id="dayN"></b><span id="dayT"></span></div><div><b id="today"></b><span>spent today</span></div></div></section>
+
+<style>
+main.add{padding:0;background:#fff}
+#add{max-width:none;min-height:100%;display:flex;flex-direction:column}
+#form{flex:1;display:flex;flex-direction:column}
+.fare{background:var(--navy);padding:calc(20px + env(safe-area-inset-top,0px)) max(20px,calc(50% - 240px)) 0}
+.fare h1{font-size:20px;margin:0 0 14px}
+.box{display:flex;align-items:baseline;gap:8px}.box span{font-size:34px;font-weight:800;color:var(--sun)}
+.box input{flex:1;width:100%;border:0;background:none;outline:0;font-size:64px;line-height:1.1;font-weight:800;padding:0;letter-spacing:-.02em;caret-color:var(--sun)}
+.box input::placeholder{color:#4c66a6}
+#approx{min-height:24px;color:var(--soft)}
+.pick{border:0;padding:0;margin:0;display:grid}
+#curs{grid-template-columns:repeat(4,1fr);margin-top:8px}
+#curs button{background:none;color:var(--soft);font-weight:600;font-size:18px;min-height:48px;border-bottom:4px solid transparent}
+#curs button[aria-pressed=true]{color:#fff;border-color:var(--sun)}
+.sheet{flex:1;display:flex;flex-direction:column;color:var(--navy);padding:22px max(20px,calc(50% - 240px)) 20px}
+#cats{grid-template-columns:repeat(3,1fr);gap:16px 6px}
+#cats button{background:none;display:grid;justify-items:center;align-content:start;gap:7px;padding:2px;font-size:14px;line-height:1.2;font-weight:600}
+#cats svg{width:60px;height:60px;padding:17px;border-radius:50%;background:#e9eefb;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cats button[aria-pressed=true]{font-weight:800}#cats button[aria-pressed=true] svg{background:var(--navy);color:var(--sun)}
+.text{width:100%;min-height:50px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 14px}
+.text::placeholder{color:var(--soft)}
+#note{background:none;border:0;border-bottom:2px solid #c5cfe8;border-radius:0;padding:8px 0;margin-top:20px}#note::placeholder{color:#566690}
+#add :focus-visible:not(#amt){outline-color:#2f5bd0}
+.main{width:100%;min-height:56px;border-radius:8px;background:var(--sun);color:var(--navy);font-weight:800;font-size:18px;margin-top:auto}
+.quiet{background:none;color:#3c4d7c;text-decoration:underline;padding:8px 12px}#editRow{display:flex;justify-content:space-between}
+#err{color:#b3123a;font-weight:600;margin:8px 0;min-height:23px}
+</style>
+<section id="add" hidden><form id="form" novalidate>
+<div class="fare"><h1 id="addT">Add expense</h1>
+<label class="box"><span id="sym">£</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount"></label>
+<div id="approx" aria-live="polite"></div>
+<fieldset class="pick" id="curs" aria-label="Currency"></fieldset></div>
+<div class="sheet"><fieldset class="pick" id="cats" aria-label="Category"></fieldset>
+<input class="text" id="note" maxlength="60" autocomplete="off" placeholder="Add a note (optional)" aria-label="Note, optional">
+<div id="err" role="alert"></div>
+<button class="main" id="save">Add</button>
+<div id="editRow" hidden><button type="button" class="quiet" id="cancel">Cancel</button><button type="button" class="quiet" id="del">Delete this expense</button></div>
+</div></form></section>
+
+<style>
+.cat{margin-bottom:8px}.cat summary{list-style:none;cursor:pointer;padding:8px 0;min-height:44px}.cat summary::-webkit-details-marker{display:none}
+.row{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.bar{height:16px;border-radius:8px;background:#23407f;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;border-radius:8px;background:var(--sun)}
+.item{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--panel);border-radius:12px;padding:10px 14px;margin-top:6px}
+.item small{display:block;color:var(--soft);font-size:14px}.item b{white-space:nowrap}
+.hint{color:var(--soft);margin:0 0 14px}
+#set{margin-top:26px;border-top:1px solid var(--line);padding-top:10px}#bk{border-top:1px solid var(--line)}#sum .main{margin-top:0}#sum .quiet{color:var(--soft)}#bk summary,#set summary{padding:10px 0;font-weight:600;cursor:pointer}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}#set input{width:120px;text-align:right}
+</style>
+<section id="sum" hidden><h1>Summary</h1><p class="hint" id="hint"></p><div id="bars"></div>
+<details id="set"><summary>Goal and exchange rates</summary>
+<label>Ring is full at (£)<input class="text" id="goal" inputmode="decimal"></label>
+<label>£1 in euros<input class="text" id="rEUR" inputmode="decimal"></label>
+<label>£1 in Czech koruna<input class="text" id="rCZK" inputmode="decimal"></label>
+<label>£1 in Hungarian forints<input class="text" id="rHUF" inputmode="decimal"></label>
+<p class="hint">New rates apply to expenses you add from now on.</p></details>
+<details id="bk"><summary>Backup</summary><p class="hint">Your expenses are only on this phone. Save a backup now and then, for example to Files or by sending it to yourself. Restoring adds back anything missing.</p><button class="main" id="backup">Save a backup</button><button class="quiet" id="restoreBtn">Restore from a backup</button><input type="file" id="restore" accept=".json,application/json" hidden></details></section>
+</main>
+<style>
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;padding:0 10px env(safe-area-inset-bottom,0px);border-top:1px solid #d6deef}
+nav button{background:none;color:#4b5a80;font-size:14px;font-weight:600;display:grid;justify-items:center;gap:2px;padding:9px 6px 8px;border-top:4px solid transparent}
+nav button[aria-current=page]{color:var(--navy);border-color:var(--sun)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:448px;margin:auto;background:#fff;color:var(--navy);border-radius:16px;padding:6px 8px 6px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#toast button{background:none;font-weight:800;padding:8px 12px;text-decoration:underline}
+</style>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+<nav aria-label="Main">
+<button data-v="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg>Home</button>
+<button data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+<button data-v="sum"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Summary</button>
+</nav>
+<script>
+{
+const $=i=>document.getElementById(i);
+const CATS=[['food','Food'],['drink','Drink'],['tickets','Excursions & tickets'],['bookings','Bookings'],['trains','Train tickets'],['other','Everything else']];
+const CUR={GBP:'£',EUR:'€',CZK:'Kč',HUF:'Ft'};
+const DEF={goal:1200,EUR:1.2,CZK:29.3,HUF:435};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+// Everything is kept in this browser's storage, on this phone only.
+let server=load('spend.server',{}),conf={...DEF,...load('spend.conf',{})};
+let view='home',edit=null,cat='',cur=load('spend.cur','GBP'),undoFn=null,tt;
+if(!CUR[cur])cur='GBP';
+const gbp=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const round=n=>Math.round(n*100)/100;
+const num=s=>{s=String(s).replace(/[\s£€]/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
+const toGbp=(n,c)=>round(c==='GBP'?n:n/conf[c]);
+const items=()=>{
+  return Object.entries(server).map(([id,x])=>({id,...x,gbp:Number(x.gbp)||0})).sort((a,b)=>(b.at||0)-(a.at||0))};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+
+function show(v){view=v;$('toast').hidden=true;document.querySelector('main').className=v;for(const s of ['home','add','sum'])$(s).hidden=s!==v;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  document.querySelector('main').scrollTop=0;render()}
+function render(){const all=items(),sum=round(all.reduce((a,x)=>a+x.gbp,0)),pct=Math.min(100,sum/conf.goal*100);
+  const t=gbp(sum);$('total').textContent=t;$('total').style.fontSize=t.length>9?'clamp(30px,10vw,46px)':'';
+  $('ring').setAttribute('aria-label',t+' spent so far');
+  requestAnimationFrame(()=>{$('arc').style.opacity=pct>0?1:0;$('arc').style.strokeDashoffset=100-pct});
+  const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),left=Math.round((new Date(2027,5,28)-d0)/864e5);
+  $('dayN').textContent=left>0?left:'Day '+(1-left);$('dayT').textContent=left>0?(left===1?'day':'days')+' until Paris':'of the trip';
+  $('today').textContent=gbp(round(all.filter(x=>x.at>=+d0).reduce((a,x)=>a+x.gbp,0)));
+  if(view==='sum')summary(all,sum)}
+function summary(all,sum){const open=new Set([...document.querySelectorAll('.cat[open]')].map(d=>d.dataset.c));
+  const known=new Set(CATS.map(c=>c[0])),g=CATS.map(([id,n])=>{const l=all.filter(x=>(known.has(x.cat)?x.cat:'other')===id);return{id,n,l,s:round(l.reduce((a,x)=>a+x.gbp,0))}});
+  const max=Math.max(1,...g.map(x=>x.s));
+  $('hint').textContent=(all.length?gbp(sum)+' in total. Tap a bar to see or edit what is in it.':'Nothing added yet.');
+  $('bars').replaceChildren(...g.map(x=>{const d=el('details','cat');d.dataset.c=x.id;d.open=open.has(x.id);
+    const s=el('summary'),r=el('div','row');r.append(el('span','',x.n),el('span','',gbp(x.s)));const b=el('div','bar'),i=el('i');i.style.width=x.s/max*100+'%';b.append(i);s.append(r,b);d.append(s);
+    for(const e of x.l){const k=el('button','item'),w=el('span','',e.note||x.n);
+      const day=e.at?new Date(e.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Before the trip';
+      w.append(el('small','',day+(e.cur&&e.cur!=='GBP'?' · '+Number(e.amt).toLocaleString('en-GB')+' '+(CUR[e.cur]||''):'')));
+      k.append(w,el('b','',gbp(e.gbp)));k.onclick=()=>startEdit(e);d.append(k)}
+    if(!x.l.length)d.append(el('p','hint','Nothing here yet.'));return d}))}
+
+function form(){const n=num($('amt').value);$('sym').textContent=CUR[cur];
+  $('approx').textContent=cur!=='GBP'&&n>0?'About '+gbp(toGbp(n,cur)):'';
+  document.querySelectorAll('#curs button').forEach(b=>b.setAttribute('aria-pressed',b.value===cur));
+  document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.value===cat));
+  $('addT').textContent=edit?'Edit expense':'Add expense';$('save').textContent=edit?'Save':'Add';$('editRow').hidden=!edit}
+function reset(){edit=null;cat='';$('amt').value='';$('note').value='';$('err').textContent='';cur=load('spend.cur','GBP');if(!CUR[cur])cur='GBP';form()}
+function startEdit(e){edit=e;cat=e.cat;cur=CUR[e.cur]?e.cur:'GBP';$('amt').value=e.amt??e.gbp;$('note').value=e.note||'';$('err').textContent='';form();show('add')}
+for(const [v,s] of Object.entries(CUR)){const b=el('button','',s);b.type='button';b.value=v;b.setAttribute('aria-label',v);b.onclick=()=>{cur=v;if(!edit)keep('spend.cur',v);form()};$('curs').append(b)}
+const ICON={food:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-4 6-3 10h3',drink:'M5 4h14l-7 9zM12 13v7M8 20h8',tickets:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',bookings:'M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6M7 12h.01',trains:'M7 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 11h14M9 14h.01M15 14h.01M8 17l-2 4M16 17l2 4',other:'M5 12h.01M12 12h.01M19 12h.01'};
+for(const [v,s] of CATS){const b=el('button');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[v]+'"/></svg>';b.append(el('span','',s));b.type='button';b.value=v;b.onclick=()=>{cat=v;$('err').textContent='';form()};$('cats').append(b)}
+$('amt').oninput=()=>{$('err').textContent='';form()};
+
+function put(id,val){if(val)server[id]=val;else delete server[id];const ok=keep('spend.server',server);render();if(!ok)setTimeout(()=>toast('Could not save on this phone'),0)}
+function toast(m,fn){$('tmsg').textContent=m;undoFn=fn;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
+const body=({id,...x})=>x;
+$('form').onsubmit=ev=>{ev.preventDefault();const n=num($('amt').value);
+  if(!(n>0)){$('err').textContent='Enter an amount, such as 12.50';$('amt').focus();return}
+  if(!cat){$('err').textContent='Pick what it was for';return}
+  const old=edit,id=old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const same=old&&(old.cur||'GBP')===cur&&(old.amt??old.gbp)===n;
+  const x={amt:n,cur,gbp:same?old.gbp:toGbp(n,cur),cat,note:$('note').value.trim(),at:old?old.at||0:Date.now()};
+  document.activeElement?.blur();put(id,x);reset();show(old?'sum':'home');
+  toast((old?'Saved ':'Added ')+gbp(x.gbp),()=>put(id,old?body(old):null))};
+$('cancel').onclick=()=>{reset();show('sum')};
+$('del').onclick=()=>{const o=edit;put(o.id,null);reset();show('sum');toast('Deleted '+gbp(o.gbp),()=>put(o.id,body(o)))};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(edit)reset();show(b.dataset.v)});
+
+const fields={goal:'goal',EUR:'rEUR',CZK:'rCZK',HUF:'rHUF'};
+function fill(){for(const [k,i] of Object.entries(fields))if(document.activeElement!==$(i))$(i).value=conf[k]}
+for(const [k,i] of Object.entries(fields))$(i).onchange=()=>{const n=num($(i).value);if(n>0&&n!==conf[k]){conf={...conf,[k]:n};keep('spend.conf',conf);render();form()}else $(i).value=conf[k]};
+
+$('backup').onclick=async()=>{const d=new Date(),name='trip-spending-'+[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')+'.json';
+  const f=new File([JSON.stringify({app:'trip-spending',conf,expenses:server},null,1)],name,{type:'application/json'});
+  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=el('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('restoreBtn').onclick=()=>$('restore').click();
+$('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='trip-spending'||typeof d.expenses!=='object'||!d.expenses)throw 0;
+    const before={...server};server={...server};let n=0;
+    for(const [id,x] of Object.entries(d.expenses))if(x&&Number(x.gbp)>0){server[id]=x;n++}
+    for(const k in DEF)if(Number(d.conf?.[k])>0)conf[k]=Number(d.conf[k]);
+    const ok=keep('spend.server',server);keep('spend.conf',conf);fill();form();render();
+    toast(ok?'Restored '+n+' expenses':'Could not save on this phone',()=>{server=before;keep('spend.server',server);render()})}
+  catch{toast('That is not a Trip spending backup')}};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+fill();form();show('home');
+}
+</script></body></html>
